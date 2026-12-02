@@ -1,45 +1,52 @@
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
-
-interface Manufacturer {
-  name: string;
-  logo: string;
-}
+import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
 
 @Component({
   selector: 'app-root',
+  host: {
+    '[class.dark-mode]': 'darkMode()'
+  },
   imports: [],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
-export class App implements OnInit, OnDestroy {
-  protected readonly makeGroups: Manufacturer[][] = [
-    [
-      { name: 'Jaguar', logo: '/assets/cw-towing/Jaguar-logo.jpg' },
-      { name: 'Jeep', logo: '/assets/cw-towing/Jeep-logo.jpg' },
-      { name: 'Mercedes-Benz', logo: '/assets/cw-towing/Mercedes-Benz-logo.jpg' }
-    ],
-    [
-      { name: 'Volvo', logo: '/assets/cw-towing/Volvo-logo.jpg' },
-      { name: 'Ford', logo: '/assets/cw-towing/ford-logo.jpg' },
-      { name: 'Honda', logo: '/assets/cw-towing/honda-logo.jpg' }
-    ]
-  ];
-
-  protected readonly activeMakeGroup = signal(0);
+export class App implements AfterViewInit, OnDestroy, OnInit {
   protected readonly reducedMotion = signal(false);
+  protected readonly darkMode = signal(true);
 
-  private carouselTimer: number | undefined;
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private revealObserver: IntersectionObserver | undefined;
+
+  protected toggleDarkMode(): void {
+    this.darkMode.update((enabled) => !enabled);
+  }
+
+  ngAfterViewInit(): void {
+    if (this.reducedMotion() || !('IntersectionObserver' in window)) return;
+
+    const targets: NodeListOf<HTMLElement> = this.host.nativeElement.querySelectorAll(
+      '.hero-content, .quick-item, .section-heading, .service-image-strip figure, .service-card, .work-tile, .insurers-heading, .insurer-tile, .testimonial-card, .about-photo, .about-copy, .safety-intro, .safety-step, .coverage-inner, .contact-copy, .contact-card'
+    );
+    const observer = new IntersectionObserver((entries, currentObserver) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+
+        entry.target.classList.add('is-visible');
+        currentObserver.unobserve(entry.target);
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -36px 0px' });
+
+    this.revealObserver = observer;
+    targets.forEach((target) => {
+      target.classList.add('scroll-reveal');
+      observer.observe(target);
+    });
+  }
 
   ngOnInit(): void {
     this.reducedMotion.set(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    if (this.reducedMotion()) return;
-
-    this.carouselTimer = window.setInterval(() => {
-      this.activeMakeGroup.update((current) => (current === 0 ? 1 : 0));
-    }, 3200);
   }
 
   ngOnDestroy(): void {
-    if (this.carouselTimer !== undefined) window.clearInterval(this.carouselTimer);
+    this.revealObserver?.disconnect();
   }
 }
