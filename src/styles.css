@@ -524,6 +524,8 @@
             background: var(--white);
         }
         .insurer-tile img { width: min(100%, 150px); height: 78px; object-fit: contain; mix-blend-mode: multiply; }
+        .insurer-tile-focus img { width: min(100%, 190px); }
+        .insurer-tile-more { color: var(--muted); font-size: 17px; font-weight: 700; text-align: center; }
 
         @media (max-width: 600px) {
             .insurers { padding-block: 64px; }
@@ -585,6 +587,10 @@
         }
         app-root.dark-mode .insurer-tile img {
             filter: grayscale(1) invert(1) contrast(3);
+            mix-blend-mode: screen;
+        }
+        app-root.dark-mode .insurer-tile-santam img {
+            filter: grayscale(1) invert(1) brightness(3) contrast(3);
             mix-blend-mode: screen;
         }
 
